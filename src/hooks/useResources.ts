@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { clientFetch } from "@/lib/api";
 import type { PaginatedResponse, Resource } from "@/types";
 
@@ -15,7 +15,7 @@ export const useResources = ({
     queryKey: ["connections", connectionId, "resources", resourceId ?? "root"],
     queryFn: ({ pageParam }) => {
       if (!connectionId) throw new Error("No connection");
-      
+
       const params = new URLSearchParams();
       if (resourceId) params.set("resource_id", resourceId);
       if (pageParam) params.set("cursor", pageParam as string);
@@ -29,4 +29,27 @@ export const useResources = ({
     enabled: !!connectionId,
     staleTime: 1_000 * 30,
   });
+};
+
+/**
+ * Prefetch children of a resource on hover so navigation feels smooth.
+ */
+export const usePrefetchResources = () => {
+  const queryClient = useQueryClient();
+
+  return (connectionId: string, resourceId: string) => {
+    queryClient.prefetchInfiniteQuery({
+      queryKey: ["connections", connectionId, "resources", resourceId],
+      queryFn: () => {
+        const params = new URLSearchParams({ resource_id: resourceId });
+        return clientFetch<PaginatedResponse<Resource>>(
+          `/api/connections/${connectionId}/resources/children?${params}`,
+        );
+      },
+      initialPageParam: null as string | null,
+      getNextPageParam: (lastPage: PaginatedResponse<Resource>) =>
+        lastPage.nextCursor ?? null,
+      pages: 1,
+    });
+  };
 };

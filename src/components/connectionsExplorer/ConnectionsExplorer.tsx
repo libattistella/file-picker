@@ -19,6 +19,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Cable } from "lucide-react";
+import { ConnectionsEmptyState } from "./EmptyState";
 
 export const ConnectionsExplorer = () => {
   const router = useRouter();
@@ -41,8 +42,8 @@ export const ConnectionsExplorer = () => {
       {/* Desktop sidebar */}
       <Sidebar collapsible="none" className="hidden lg:flex border-r">
         <SidebarContent>
-          <SidebarHeader>
-            <div className="flex gap-2 align-center">
+          <SidebarHeader className="border-b">
+            <div className="flex gap-2 items-center py-1">
               <Cable className="h-4 w-4 text-primary my-auto" />
               <span className="text-sm font-medium text-primary">
                 Connections
@@ -56,6 +57,8 @@ export const ConnectionsExplorer = () => {
                   <Skeleton key={i} className="h-8 w-full rounded-md" />
                 ))}
               </div>
+            ) : connections.length === 0 ? (
+              <ConnectionsEmptyState />
             ) : (
               connections.map((connection) => (
                 <SidebarMenuItem key={connection.connectionId}>
@@ -75,12 +78,14 @@ export const ConnectionsExplorer = () => {
 
       {/* Mobile select */}
       <div className="lg:hidden px-4 py-3 border-b shrink-0">
-        <div className="flex gap-2 align-center mb-2">
+        <div className="flex gap-2 items-center mb-3">
           <Cable className="h-4 w-4 text-primary my-auto" />
           <span className="text-sm font-medium text-primary">Connections</span>
         </div>
         {isLoading ? (
           <Skeleton className="h-9 w-full rounded-md" />
+        ) : connections.length === 0 ? (
+          <ConnectionsEmptyState className="py-1" />
         ) : (
           <Select
             value={connectionId ?? ""}
