@@ -1,13 +1,20 @@
 "use client";
 
 import { useConnections, useResources } from "@/hooks";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { Resource } from "@/types";
-import { ResourceTreeNode, ResourcesActions } from "./components";
+import {
+  ResourceTreeNode,
+  ResourcesActions,
+  KnowledgeBaseStatus,
+  CreateKBDialog,
+} from "./components";
 import { useResourceSelection } from "./useResourceSelection";
 import { ResourcesEmptyState } from "./EmptyState";
+import { useResourcesContext } from "./context";
+import { filterConnectionSourceIds } from "./helpers";
 
 export const ResourcesExplorer = () => {
   const { data: connectionsData } = useConnections();
@@ -30,29 +37,63 @@ export const ResourcesExplorer = () => {
 
   const selection = useResourceSelection();
 
+  const { isPaired, isCreating, createKBAndSync } = useResourcesContext();
+
+  const [modalOpen, setModalOpen] = useState<boolean>(false);
+
   const handleRemove = useCallback((resource: Resource) => {
     console.log("Remove resource:", resource.resourceId);
   }, []);
 
   const handleBatchAdd = useCallback(() => {
-    console.log("Batch add:", Array.from(selection.selectedIds));
-    selection.clear();
-  }, [selection]);
+    setModalOpen(true);
+  }, []);
+
+  const handleModalConfirm = useCallback(
+    async (name: string) => {
+      if (!connectionId) return;
+
+      const sourceIds = filterConnectionSourceIds(
+        selection.selectedResources,
+        allResources,
+        selection.selectAll,
+      );
+
+      try {
+        await createKBAndSync({
+          name,
+          connectionId,
+          connectionSourceIds: sourceIds,
+        });
+
+        selection.clear();
+        setModalOpen(false);
+      } catch (err) {
+        console.error("Failed to create/sync KB:", err);
+      }
+    },
+    [connectionId, selection, allResources, createKBAndSync],
+  );
+
+  const handleModalCancel = useCallback(() => {
+    setModalOpen(false);
+  }, []);
 
   return (
     <div className="flex flex-col flex-1 h-full overflow-hidden">
+      <KnowledgeBaseStatus />
+      {allResources.length > 0 && !isPaired && (
+        <div className="flex items-center gap-3 px-2 sm:px-3 py-3 mb-1 border-b">
+          <Checkbox
+            checked={selection.selectAll}
+            onCheckedChange={selection.toggleSelectAll}
+          />
+          <span className="text-sm font-medium text-muted-foreground">
+            Select all
+          </span>
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto p-4">
-        {allResources.length > 0 && (
-          <div className="flex items-center gap-3 px-2 sm:px-3 pb-3 mb-1 border-b">
-            <Checkbox
-              checked={selection.selectAll}
-              onCheckedChange={selection.toggleSelectAll}
-            />
-            <span className="text-sm font-medium text-muted-foreground">
-              Select all
-            </span>
-          </div>
-        )}
         {isLoading || isPending ? (
           <div className="flex flex-col gap-1">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -90,12 +131,21 @@ export const ResourcesExplorer = () => {
           </div>
         )}
       </div>
-
-      <ResourcesActions
-        selectedCount={selection.selectedCount}
-        selectAll={selection.selectAll}
-        onBatchAdd={handleBatchAdd}
-      />
+      {!isPaired && (
+        <>
+          <ResourcesActions
+            selectedCount={selection.selectedCount}
+            selectAll={selection.selectAll}
+            onBatchAdd={handleBatchAdd}
+          />
+          <CreateKBDialog
+            open={modalOpen}
+            loading={isCreating}
+            onConfirm={handleModalConfirm}
+            onCancel={handleModalCancel}
+          />
+        </>
+      )}
     </div>
   );
 };

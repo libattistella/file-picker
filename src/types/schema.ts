@@ -58,6 +58,10 @@ export interface Resource {
     path: string;
   };
   /**
+   * The status of the resource (e.g., "pending", "indexed").
+   */
+  status: string | null;
+  /**
    * The date and time when the resource was indexed.
    */
   indexedAt: string;

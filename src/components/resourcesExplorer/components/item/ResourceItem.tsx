@@ -6,8 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, File, Folder, Trash } from "lucide-react";
 import { ResourceItemProps } from "./types";
-import { getDisplayName, isResourceIndexed } from "../../helpers";
+import { getDisplayName } from "../../helpers";
 import { useIsMobile } from "@/hooks/utils";
+import { useResourcesContext } from "../../context";
 
 export const ResourceItem = memo(
   ({
@@ -22,9 +23,10 @@ export const ResourceItem = memo(
     onMouseEnter,
   }: ResourceItemProps) => {
     const isMobile = useIsMobile();
-    const indexed = isResourceIndexed(resource);
+    const { isPaired } = useResourcesContext();
     const isFolder = resource.inodeType === "directory";
     const displayName = getDisplayName(resource);
+    const status = resource.status;
 
     const handleRowClick = (e: React.MouseEvent) => {
       const target = e.target as HTMLElement;
@@ -57,12 +59,14 @@ export const ResourceItem = memo(
           <span className="size-4 shrink-0" />
         )}
 
-        <Checkbox
-          checked={isSelected || isDisabled}
-          disabled={isDisabled}
-          onCheckedChange={() => onToggleSelect(resource.resourceId)}
-          onClick={(e) => e.stopPropagation()}
-        />
+        {!isPaired && (
+          <Checkbox
+            checked={isSelected || isDisabled}
+            disabled={isDisabled}
+            onCheckedChange={() => onToggleSelect(resource)}
+            onClick={(e) => e.stopPropagation()}
+          />
+        )}
 
         {isFolder ? (
           <Folder className="size-4 shrink-0 text-blue-500" />
@@ -77,11 +81,24 @@ export const ResourceItem = memo(
         </span>
 
         <div className="flex items-center gap-2 shrink-0">
-          <Badge variant={indexed ? "secondary" : "outline"}>
-            {indexed ? "Indexed" : "Not indexed"}
-          </Badge>
+          {!isFolder && (
+            <>
+              {status === "pending" ? (
+                <Badge
+                  variant="outline"
+                  className="text-yellow-600 border-yellow-400"
+                >
+                  Pending
+                </Badge>
+              ) : status === "indexed" ? (
+                <Badge variant="secondary">Indexed</Badge>
+              ) : (
+                <Badge variant="outline">Not indexed</Badge>
+              )}
+            </>
+          )}
 
-          {indexed && (
+          {status === "indexed" && !isPaired && (
             <Button
               className="sm:min-w-[64px]"
               variant="destructive"

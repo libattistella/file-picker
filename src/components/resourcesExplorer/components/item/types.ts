@@ -6,7 +6,7 @@ export interface ResourceItemProps {
   isSelected: boolean;
   isDisabled: boolean;
   isExpanded?: boolean;
-  onToggleSelect: (resourceId: string) => void;
+  onToggleSelect: (resource: Resource) => void;
   onToggleExpand?: (resourceId: string) => void;
   onRemove: (resource: Resource) => void;
   onMouseEnter?: () => void;
