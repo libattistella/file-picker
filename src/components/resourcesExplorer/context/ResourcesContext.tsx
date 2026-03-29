@@ -18,6 +18,7 @@ import type { KBSyncStatus } from "@/hooks";
 
 interface ResourcesContextValue {
   knowledgeBaseId: string | null;
+  name: string | null;
   isPaired: boolean;
   connectionSourceIds: string[];
   syncStatus: KBSyncStatus;
@@ -46,11 +47,11 @@ export function useResourcesContext(): ResourcesContextValue {
 export const ResourcesProvider: React.FC<PropsWithChildren> = ({
   children,
 }) => {
-  const kb = useCurrentKnowledgeBase();
-  const { data: knowledgeBaseData } = useKnowledgeBase(
-    kb.isPaired ? kb.knowledgeBaseId : null,
+  const currentKB = useCurrentKnowledgeBase();
+  const { data: kb } = useKnowledgeBase(
+    currentKB.isPaired ? currentKB.knowledgeBaseId : null,
   );
-  const syncStatus = useKBSyncStatus(kb.knowledgeBaseId);
+  const syncStatus = useKBSyncStatus(currentKB.knowledgeBaseId);
   const createKB = useCreateKnowledgeBase();
   const syncKB = useSyncKnowledgeBase();
 
@@ -61,24 +62,32 @@ export const ResourcesProvider: React.FC<PropsWithChildren> = ({
       connectionSourceIds: string[];
     }) => {
       const newKB = await createKB.mutateAsync(params);
-      kb.setCurrentKb(newKB.knowledgeBaseId);
+      currentKB.setCurrentKb(newKB.knowledgeBaseId);
       await syncKB.mutateAsync(newKB.knowledgeBaseId);
     },
-    [createKB, kb, syncKB],
+    [createKB, currentKB, syncKB],
   );
 
   const value = useMemo<ResourcesContextValue>(
     () => ({
-      knowledgeBaseId: kb.knowledgeBaseId,
-      isPaired: kb.isPaired,
-      connectionSourceIds: knowledgeBaseData?.connectionSourceIds ?? [],
+      knowledgeBaseId: currentKB.knowledgeBaseId,
+      name: kb?.name ?? null,
+      isPaired: currentKB.isPaired,
+      connectionSourceIds: kb?.connectionSourceIds ?? [],
       syncStatus,
       isCreating: createKB.isPending || syncKB.isPending,
-      setCurrentKb: kb.setCurrentKb,
-      clearCurrentKb: kb.clearCurrentKb,
+      setCurrentKb: currentKB.setCurrentKb,
+      clearCurrentKb: currentKB.clearCurrentKb,
       createKBAndSync,
     }),
-    [kb, knowledgeBaseData, syncStatus, createKB.isPending, syncKB.isPending, createKBAndSync],
+    [
+      currentKB,
+      kb,
+      syncStatus,
+      createKB.isPending,
+      syncKB.isPending,
+      createKBAndSync,
+    ],
   );
 
   return (
