@@ -6,16 +6,19 @@ import { ResourcesActionsProps } from "./types";
 
 export const ResourcesActions = ({
   selectedCount,
+  selectAll,
   onBatchAdd,
 }: ResourcesActionsProps) => {
-  const hasSelection = selectedCount > 0;
+  const hasSelection = selectAll || selectedCount > 0;
 
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between border-t px-4 py-3 shrink-0 bg-background">
       <span className="text-sm text-muted-foreground">
-        {hasSelection
-          ? `${selectedCount} item${selectedCount > 1 ? "s" : ""} selected`
-          : "No items selected"}
+        {selectAll
+          ? "All items selected"
+          : hasSelection
+            ? `${selectedCount} item${selectedCount > 1 ? "s" : ""} selected`
+            : "No items selected"}
       </span>
 
       <div className="flex items-center gap-2 w-full sm:w-auto mt-3 sm:mt-0">

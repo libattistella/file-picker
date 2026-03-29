@@ -3,6 +3,7 @@
 import { useConnections, useResources } from "@/hooks";
 import { useCallback, useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { Resource } from "@/types";
 import { ResourceTreeNode, ResourcesActions } from "./components";
 import { useResourceSelection } from "./useResourceSelection";
@@ -41,6 +42,17 @@ export const ResourcesExplorer = () => {
   return (
     <div className="flex flex-col flex-1 h-full overflow-hidden">
       <div className="flex-1 overflow-y-auto p-4">
+        {allResources.length > 0 && (
+          <div className="flex items-center gap-3 px-2 sm:px-3 pb-3 mb-1 border-b">
+            <Checkbox
+              checked={selection.selectAll}
+              onCheckedChange={selection.toggleSelectAll}
+            />
+            <span className="text-sm font-medium text-muted-foreground">
+              Select all
+            </span>
+          </div>
+        )}
         {isLoading || isPending ? (
           <div className="flex flex-col gap-1">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -58,7 +70,7 @@ export const ResourcesExplorer = () => {
             ))}
           </div>
         ) : (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 h-full">
             {connectionId &&
               allResources.map((resource) => (
                 <ResourceTreeNode
@@ -67,6 +79,7 @@ export const ResourcesExplorer = () => {
                   depth={0}
                   connectionId={connectionId}
                   selection={selection}
+                  isAncestorSelected={selection.selectAll}
                   onRemove={handleRemove}
                 />
               ))}
@@ -80,9 +93,9 @@ export const ResourcesExplorer = () => {
 
       <ResourcesActions
         selectedCount={selection.selectedCount}
+        selectAll={selection.selectAll}
         onBatchAdd={handleBatchAdd}
       />
     </div>
   );
 };
-

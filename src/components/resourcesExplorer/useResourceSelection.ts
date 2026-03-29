@@ -3,6 +3,7 @@ import { SelectionState } from "./types";
 
 export const useResourceSelection = (): SelectionState => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectAll, setSelectAll] = useState<boolean>(false);
 
   const toggle = useCallback((resourceId: string) => {
     setSelectedIds((prev) => {
@@ -18,6 +19,11 @@ export const useResourceSelection = (): SelectionState => {
 
   const clear = useCallback(() => {
     setSelectedIds(new Set());
+    setSelectAll(false);
+  }, []);
+
+  const toggleSelectAll = useCallback(() => {
+    setSelectAll((prev) => !prev);
   }, []);
 
   const isSelected = useCallback(
@@ -26,7 +32,15 @@ export const useResourceSelection = (): SelectionState => {
   );
 
   return useMemo(
-    () => ({ selectedIds, toggle, clear, isSelected, selectedCount: selectedIds.size }),
-    [selectedIds, toggle, clear, isSelected],
+    () => ({
+      selectedIds,
+      selectAll,
+      toggle,
+      clear,
+      isSelected,
+      toggleSelectAll,
+      selectedCount: selectedIds.size,
+    }),
+    [selectedIds, selectAll, toggle, clear, isSelected, toggleSelectAll],
   );
 };
