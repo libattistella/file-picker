@@ -1,22 +1,24 @@
 "use client";
 
+import { memo } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { File, Folder, Plus, Trash } from "lucide-react";
+import { ChevronRight, File, Folder, Trash } from "lucide-react";
 import { ResourceItemProps } from "./types";
 import { getDisplayName, isResourceIndexed } from "../../helpers";
 import { useIsMobile } from "@/hooks/utils";
 
-export const ResourceItem = ({
+export const ResourceItem = memo(({
   resource,
+  depth = 0,
   isSelected,
   isDisabled,
+  isExpanded,
   onToggleSelect,
-  onNavigate,
-  onPrefetch,
-  onAdd,
+  onToggleExpand,
   onRemove,
+  onMouseEnter,
 }: ResourceItemProps) => {
   const isMobile = useIsMobile();
   const indexed = isResourceIndexed(resource);
@@ -24,7 +26,6 @@ export const ResourceItem = ({
   const displayName = getDisplayName(resource);
 
   const handleRowClick = (e: React.MouseEvent) => {
-    // Avoid navigation if clicking on checkbox, button, or disabled
     const target = e.target as HTMLElement;
     if (
       !isFolder ||
@@ -34,25 +35,34 @@ export const ResourceItem = ({
     ) {
       return;
     }
-    onNavigate(resource);
+    onToggleExpand?.(resource.resourceId);
   };
 
   return (
     <div
-      className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
+      className={`flex items-center gap-3 pr-3 py-2 rounded-md text-sm transition-colors ${
         isDisabled
           ? "opacity-50 cursor-not-allowed"
           : isFolder
             ? "hover:bg-muted cursor-pointer"
             : "hover:bg-muted"
       } ${isSelected ? "bg-muted/60" : ""}`}
+      style={{ paddingLeft: `${12 + depth * 16}px` }}
       onClick={handleRowClick}
-      onMouseEnter={() => {
-        if (!isDisabled) onPrefetch(resource);
-      }}
+      onMouseEnter={onMouseEnter}
     >
+      {isFolder ? (
+        <ChevronRight
+          className={`size-4 shrink-0 text-muted-foreground transition-transform duration-150 ${
+            isExpanded ? "rotate-90" : ""
+          }`}
+        />
+      ) : (
+        <span className="size-4 shrink-0" />
+      )}
+
       <Checkbox
-        checked={isSelected}
+        checked={isSelected || isDisabled}
         disabled={isDisabled}
         onCheckedChange={() => onToggleSelect(resource.resourceId)}
         onClick={(e) => e.stopPropagation()}
@@ -75,7 +85,7 @@ export const ResourceItem = ({
           {indexed ? "Indexed" : "Not indexed"}
         </Badge>
 
-        {indexed ? (
+        {indexed && (
           <Button
             className="sm:min-w-[64px]"
             variant="destructive"
@@ -88,21 +98,10 @@ export const ResourceItem = ({
           >
             {isMobile ? <Trash className="size-3.5" /> : "Remove"}
           </Button>
-        ) : (
-          <Button
-            className="sm:min-w-[64px]"
-            variant="default"
-            size="xs"
-            disabled={isSelected || isDisabled}
-            onClick={(e) => {
-              e.stopPropagation();
-              onAdd(resource);
-            }}
-          >
-            {isMobile ? <Plus className="size-3.5" /> : "Add"}
-          </Button>
         )}
       </div>
     </div>
   );
-};
+});
+
+ResourceItem.displayName = "ResourceItem";

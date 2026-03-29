@@ -1,14 +1,12 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Plus, Trash } from "lucide-react";
+import { Plus } from "lucide-react";
 import { ResourcesActionsProps } from "./types";
 
 export const ResourcesActions = ({
-  batchStatus,
   selectedCount,
   onBatchAdd,
-  onBatchRemove,
 }: ResourcesActionsProps) => {
   const hasSelection = selectedCount > 0;
 
@@ -25,21 +23,11 @@ export const ResourcesActions = ({
           className="flex-1"
           variant="default"
           size="sm"
-          disabled={!hasSelection || batchStatus === "all-indexed"}
+          disabled={!hasSelection}
           onClick={onBatchAdd}
         >
           <Plus className="size-3.5" />
           Add selected
-        </Button>
-        <Button
-          className="flex-1"
-          variant="destructive"
-          size="sm"
-          disabled={!hasSelection || batchStatus === "all-deindexed"}
-          onClick={onBatchRemove}
-        >
-          <Trash className="size-3.5" />
-          Remove selected
         </Button>
       </div>
     </div>
