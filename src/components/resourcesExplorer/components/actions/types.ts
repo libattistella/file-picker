@@ -1,8 +1,5 @@
-import { SelectionState } from "../../types";
-
 export interface ResourcesActionsProps {
-  batchStatus: SelectionState["batchStatus"];
   selectedCount: number;
+  selectAll: boolean;
   onBatchAdd: () => void;
-  onBatchRemove: () => void;
 }
