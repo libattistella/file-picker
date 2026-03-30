@@ -7,5 +7,8 @@ export interface ResourceTreeNodeProps {
   connectionId: string;
   selection: SelectionState;
   isAncestorSelected?: boolean;
+  kbStatus?: string | null;
+  isKbLoading?: boolean;
+  removingPath?: string;
   onRemove: (resource: Resource) => void;
 }

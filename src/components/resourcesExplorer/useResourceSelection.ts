@@ -1,24 +1,27 @@
 import { useCallback, useMemo, useState } from "react";
+import { Resource } from "@/types";
 import { SelectionState } from "./types";
 
 export const useResourceSelection = (): SelectionState => {
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [selectedResources, setSelectedResources] = useState<
+    Map<string, Resource>
+  >(new Map());
   const [selectAll, setSelectAll] = useState<boolean>(false);
 
-  const toggle = useCallback((resourceId: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(resourceId)) {
-        next.delete(resourceId);
+  const toggle = useCallback((resource: Resource) => {
+    setSelectedResources((prev) => {
+      const next = new Map(prev);
+      if (next.has(resource.resourceId)) {
+        next.delete(resource.resourceId);
       } else {
-        next.add(resourceId);
+        next.set(resource.resourceId, resource);
       }
       return next;
     });
   }, []);
 
   const clear = useCallback(() => {
-    setSelectedIds(new Set());
+    setSelectedResources(new Map());
     setSelectAll(false);
   }, []);
 
@@ -27,20 +30,34 @@ export const useResourceSelection = (): SelectionState => {
   }, []);
 
   const isSelected = useCallback(
-    (resourceId: string) => selectedIds.has(resourceId),
-    [selectedIds],
+    (resourceId: string) => selectedResources.has(resourceId),
+    [selectedResources],
+  );
+
+  const selectedIds = useMemo(
+    () => new Set(selectedResources.keys()),
+    [selectedResources],
   );
 
   return useMemo(
     () => ({
       selectedIds,
+      selectedResources,
       selectAll,
       toggle,
       clear,
       isSelected,
       toggleSelectAll,
-      selectedCount: selectedIds.size,
+      selectedCount: selectedResources.size,
     }),
-    [selectedIds, selectAll, toggle, clear, isSelected, toggleSelectAll],
+    [
+      selectedIds,
+      selectedResources,
+      selectAll,
+      toggle,
+      clear,
+      isSelected,
+      toggleSelectAll,
+    ],
   );
 };

@@ -15,7 +15,7 @@ export async function apiFetch<T>(
   const { token, ...rest } = options;
 
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(rest.body !== undefined ? { "Content-Type": "application/json" } : {}),
     ...(rest.headers as Record<string, string>),
   };
 

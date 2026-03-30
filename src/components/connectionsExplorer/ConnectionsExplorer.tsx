@@ -63,7 +63,7 @@ export const ConnectionsExplorer = () => {
               connections.map((connection) => (
                 <SidebarMenuItem key={connection.connectionId}>
                   <SidebarMenuButton
-                    className="p-2 text-sm h-full rounded-none"
+                    className="p-2 text-sm h-full rounded-none data-active:border-primary/40 data-active:border-r-4"
                     isActive={connectionId === connection.connectionId}
                     onClick={() => setConnectionId(connection.connectionId)}
                   >
