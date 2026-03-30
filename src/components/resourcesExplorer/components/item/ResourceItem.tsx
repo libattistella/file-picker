@@ -20,6 +20,7 @@ export const ResourceItem = memo(
     isExpanded,
     kbStatus,
     isKbLoading,
+    isRemoving,
     onToggleSelect,
     onToggleExpand,
     onRemove,
@@ -110,7 +111,7 @@ export const ResourceItem = memo(
                 className="px-2"
                 variant="destructive"
                 size="xs"
-                disabled={isSelected || isDisabled}
+                disabled={isSelected || isDisabled || isRemoving}
                 onClick={(e) => {
                   e.stopPropagation();
                   onRemove(resource);

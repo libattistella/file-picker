@@ -1,6 +1,11 @@
 "use client";
 
-import { useConnections, useResources, useKBStatusMap } from "@/hooks";
+import {
+  useConnections,
+  useResources,
+  useKBStatusMap,
+  useRemoveKBResource,
+} from "@/hooks";
 import { useCallback, useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -40,6 +45,11 @@ export const ResourcesExplorer = () => {
   const { isPaired, isCreating, createKBAndSync, knowledgeBaseId } =
     useResourcesContext();
 
+  const removeKBResource = useRemoveKBResource();
+  const removingPath = removeKBResource.isPending
+    ? removeKBResource.variables?.resourcePath
+    : undefined;
+
   const { map: rootKbStatusMap, isLoading: rootKbLoading } = useKBStatusMap(
     knowledgeBaseId,
     "/",
@@ -48,9 +58,16 @@ export const ResourcesExplorer = () => {
 
   const [modalOpen, setModalOpen] = useState<boolean>(false);
 
-  const handleRemove = useCallback((resource: Resource) => {
-    console.log("Remove resource:", resource.resourceId);
-  }, []);
+  const handleRemove = useCallback(
+    (resource: Resource) => {
+      if (!knowledgeBaseId) return;
+      removeKBResource.mutate({
+        knowledgeBaseId,
+        resourcePath: resource.inodePath.path,
+      });
+    },
+    [knowledgeBaseId, removeKBResource],
+  );
 
   const handleBatchAdd = useCallback(() => {
     setModalOpen(true);
@@ -129,8 +146,13 @@ export const ResourcesExplorer = () => {
                   selection={selection}
                   isAncestorSelected={selection.selectAll}
                   onRemove={handleRemove}
-                  kbStatus={isPaired ? rootKbStatusMap.get(resource.inodePath.path) : undefined}
+                  kbStatus={
+                    isPaired
+                      ? rootKbStatusMap.get(resource.inodePath.path)
+                      : undefined
+                  }
                   isKbLoading={isPaired && rootKbLoading}
+                  removingPath={removingPath}
                 />
               ))}
 

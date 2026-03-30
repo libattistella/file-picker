@@ -57,7 +57,7 @@ export const ConnectionsExplorer = () => {
                   <Skeleton key={i} className="h-8 w-full rounded-md" />
                 ))}
               </div>
-            ) : connections.length === 1 ? (
+            ) : connections.length === 0 ? (
               <ConnectionsEmptyState />
             ) : (
               connections.map((connection) => (

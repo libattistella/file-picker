@@ -180,6 +180,31 @@ export const useKBStatusMap = (
   return { map, isLoading };
 };
 
+export const useRemoveKBResource = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      knowledgeBaseId,
+      resourcePath,
+    }: {
+      knowledgeBaseId: string;
+      resourcePath: string;
+    }) =>
+      clientFetch(
+        `/api/knowledge-bases/${knowledgeBaseId}/resources?resource_path=${encodeURIComponent(resourcePath)}`,
+        { method: "DELETE" },
+      ),
+    onSuccess: (_, { knowledgeBaseId, resourcePath }) => {
+      const parentPath = resourcePath.includes("/")
+        ? resourcePath.substring(0, resourcePath.lastIndexOf("/"))
+        : "/";
+      queryClient.invalidateQueries({
+        queryKey: ["kb-resources", knowledgeBaseId, parentPath],
+      });
+    },
+  });
+};
+
 export const useKBSyncStatus = (
   knowledgeBaseId: string | null,
 ): KBSyncStatus => {

@@ -31,10 +31,13 @@ export async function GET(req: NextRequest, { params }: Params) {
   try {
     const raw = await apiFetch<unknown>(url, { token });
     const data = keysToCamel(raw) as PaginatedResponse<Resource>;
-    console.log("Fetched KB resources:", data); // TODO: Remove
     return NextResponse.json(data);
   } catch (err: unknown) {
     const status = (err as { status?: number })?.status ?? 500;
+    // The API returns 400 when the path has no indexed resources.
+    if (status === 400 || status === 404) {
+      return NextResponse.json({ data: [], nextCursor: null, currentCursor: null });
+    }
     const message =
       (err as Error)?.message ?? "Failed to fetch KB resources";
     return NextResponse.json({ error: message }, { status });

@@ -10,5 +10,6 @@ export {
   useKBStatusMap,
   useKBSyncStatus,
   useKnowledgeBases,
+  useRemoveKBResource,
 } from "./useKnowledgeBases";
 export type { KBSyncStatus } from "./useKnowledgeBases";

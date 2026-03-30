@@ -14,12 +14,13 @@ export const ResourceTreeNode = memo(
     connectionId,
     selection,
     isAncestorSelected = false,
-    onRemove,
     kbStatus,
     isKbLoading,
+    removingPath,
+    onRemove,
   }: ResourceTreeNodeProps) => {
     const { isPaired, knowledgeBaseId } = useResourcesContext();
-    
+
     const [isOpen, setIsOpen] = useState<boolean>(false);
 
     const prefetch = usePrefetchResources();
@@ -70,6 +71,7 @@ export const ResourceTreeNode = memo(
           onMouseEnter={handleMouseEnter}
           kbStatus={kbStatus}
           isKbLoading={isKbLoading}
+          isRemoving={removingPath === resource.inodePath.path}
         />
 
         {isFolder && isOpen && (
@@ -115,6 +117,7 @@ export const ResourceTreeNode = memo(
                       : undefined
                   }
                   isKbLoading={isPaired && childKbLoading}
+                  removingPath={removingPath}
                 />
               ))
             )}

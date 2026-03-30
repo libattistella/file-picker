@@ -9,5 +9,6 @@ export interface ResourceTreeNodeProps {
   isAncestorSelected?: boolean;
   kbStatus?: string | null;
   isKbLoading?: boolean;
+  removingPath?: string;
   onRemove: (resource: Resource) => void;
 }
