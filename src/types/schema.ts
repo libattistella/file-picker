@@ -105,6 +105,10 @@ export interface KnowledgeBase {
    */
   connectionSourceIds: string[];
   /**
+   * The total number of files currently indexed in this knowledge base.
+   */
+  totalIndexedFiles: number;
+  /**
    * The date and time when the knowledge base was created.
    */
   createdAt: string;
@@ -112,4 +116,8 @@ export interface KnowledgeBase {
    * The date and time when the knowledge base was last updated.
    */
   updatedAt: string;
+  /**
+   * The date and time when the knowledge base was last synced.
+   */
+  lastSyncedAt: string | null;
 }

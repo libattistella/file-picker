@@ -167,7 +167,11 @@ export const useKBStatusMap = (
   parentPath: string,
   enabled: boolean = true,
 ): { map: Map<string, string | null>; isLoading: boolean } => {
-  const { data, isLoading } = useKBChildren(knowledgeBaseId, parentPath, enabled);
+  const { data, isLoading } = useKBChildren(
+    knowledgeBaseId,
+    parentPath,
+    enabled,
+  );
   const map = useMemo(() => {
     const m = new Map<string, string | null>();
     if (data?.data) {
@@ -208,12 +212,17 @@ export const useRemoveKBResource = () => {
 export const useKBSyncStatus = (
   knowledgeBaseId: string | null,
 ): KBSyncStatus => {
-  const { data } = useKBResources(knowledgeBaseId);
+  const { data: resources } = useKBResources(knowledgeBaseId);
+  const { data: kb } = useKnowledgeBase(knowledgeBaseId);
 
   if (!knowledgeBaseId) return "idle";
-  if (!data || data.data.length === 0) return "syncing";
 
-  const allIndexed = data.data.every(
+  if (kb?.totalIndexedFiles === 0 && kb?.lastSyncedAt !== null)
+    return "indexed";
+
+  if (!resources || resources.data.length === 0) return "syncing";
+
+  const allIndexed = resources.data.every(
     (r) => r.status === "indexed" || r.inodeType === "directory",
   );
   return allIndexed ? "indexed" : "syncing";
