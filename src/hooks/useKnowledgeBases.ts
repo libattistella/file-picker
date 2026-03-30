@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { clientFetch } from "@/lib/api";
 import type { KnowledgeBase, PaginatedResponse, Resource } from "@/types";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 // Key used in localStorage to persist the current knowledge base ID
 const KB_STORAGE_KEY = "current_kb_id";
@@ -128,6 +128,56 @@ export const useKBResources = (knowledgeBaseId: string | null) => {
     },
     staleTime: 5000,
   });
+};
+
+/**
+ * Fetches KB children for a single directory path until all
+ * resources at this path are indexed.
+ */
+export const useKBChildren = (
+  knowledgeBaseId: string | null,
+  parentPath: string,
+  enabled: boolean = true,
+) => {
+  return useQuery({
+    queryKey: ["kb-resources", knowledgeBaseId, parentPath],
+    queryFn: () =>
+      clientFetch<PaginatedResponse<Resource>>(
+        `/api/knowledge-bases/${knowledgeBaseId}/resources/children?resource_path=${encodeURIComponent(parentPath)}`,
+      ),
+    enabled: !!knowledgeBaseId && enabled,
+    refetchInterval: (query) => {
+      const resources = query.state.data?.data;
+      if (!resources || resources.length === 0) return 5_000;
+      const allDone = resources.every(
+        (r) => r.status === "indexed" || r.inodeType === "directory",
+      );
+      return allDone ? false : 5_000;
+    },
+    staleTime: 5_000,
+  });
+};
+
+/**
+ * Returns a Map<inodePath, status> for KB children at `parentPath`,
+ * plus loading state. Useful for overlaying KB statuses onto the connection tree.
+ */
+export const useKBStatusMap = (
+  knowledgeBaseId: string | null,
+  parentPath: string,
+  enabled: boolean = true,
+): { map: Map<string, string | null>; isLoading: boolean } => {
+  const { data, isLoading } = useKBChildren(knowledgeBaseId, parentPath, enabled);
+  const map = useMemo(() => {
+    const m = new Map<string, string | null>();
+    if (data?.data) {
+      for (const r of data.data) {
+        m.set(r.inodePath.path, r.status);
+      }
+    }
+    return m;
+  }, [data]);
+  return { map, isLoading };
 };
 
 export const useKBSyncStatus = (

@@ -4,11 +4,12 @@ import { memo } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, File, Folder, Trash } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ChevronRight, File, Folder, FolderOpen, Trash } from "lucide-react";
 import { ResourceItemProps } from "./types";
 import { getDisplayName } from "../../helpers";
-import { useIsMobile } from "@/hooks/utils";
 import { useResourcesContext } from "../../context";
+import { Separator } from "@/components/ui/separator";
 
 export const ResourceItem = memo(
   ({
@@ -17,16 +18,16 @@ export const ResourceItem = memo(
     isSelected,
     isDisabled,
     isExpanded,
+    kbStatus,
+    isKbLoading,
     onToggleSelect,
     onToggleExpand,
     onRemove,
     onMouseEnter,
   }: ResourceItemProps) => {
-    const isMobile = useIsMobile();
     const { isPaired } = useResourcesContext();
     const isFolder = resource.inodeType === "directory";
     const displayName = getDisplayName(resource);
-    const status = resource.status;
 
     const handleRowClick = (e: React.MouseEvent) => {
       const target = e.target as HTMLElement;
@@ -58,7 +59,6 @@ export const ResourceItem = memo(
         ) : (
           <span className="size-4 shrink-0" />
         )}
-
         {!isPaired && (
           <Checkbox
             checked={isSelected || isDisabled}
@@ -67,50 +67,58 @@ export const ResourceItem = memo(
             onClick={(e) => e.stopPropagation()}
           />
         )}
-
         {isFolder ? (
-          <Folder className="size-4 shrink-0 text-blue-500" />
+          isExpanded ? (
+            <FolderOpen className="size-4 shrink-0 text-blue-500" />
+          ) : (
+            <Folder className="size-4 shrink-0 text-blue-500" />
+          )
         ) : (
           <File className="size-4 shrink-0 text-muted-foreground" />
         )}
-
         <span
           className={`flex-1 pt-0.5 truncate ${isSelected ? "text-primary" : ""} ${isFolder ? "font-semibold" : "font-medium"}`}
         >
           {displayName}
         </span>
-
         <div className="flex items-center gap-2 shrink-0">
           {!isFolder && (
             <>
-              {status === "pending" ? (
+              {isPaired && isKbLoading ? (
+                <Skeleton className="h-5 w-14 rounded-full" />
+              ) : kbStatus === "pending" ? (
                 <Badge
                   variant="outline"
-                  className="text-yellow-600 border-yellow-400"
+                  className="text-yellow-600/80 border-yellow-400/80"
                 >
                   Pending
                 </Badge>
-              ) : status === "indexed" ? (
-                <Badge variant="secondary">Indexed</Badge>
-              ) : (
-                <Badge variant="outline">Not indexed</Badge>
-              )}
+              ) : kbStatus === "indexed" ? (
+                <Badge
+                  variant="outline"
+                  className="text-primary/80 border-primary/80"
+                >
+                  Indexed
+                </Badge>
+              ) : null}
             </>
           )}
-
-          {status === "indexed" && !isPaired && (
-            <Button
-              className="sm:min-w-[64px]"
-              variant="destructive"
-              size="xs"
-              disabled={isSelected || isDisabled}
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemove(resource);
-              }}
-            >
-              {isMobile ? <Trash className="size-3.5" /> : "Remove"}
-            </Button>
+          {isPaired && !isKbLoading && kbStatus === "indexed" && (
+            <>
+              <Separator orientation="vertical" className="my-1" />
+              <Button
+                className="px-2"
+                variant="destructive"
+                size="xs"
+                disabled={isSelected || isDisabled}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onRemove(resource);
+                }}
+              >
+                <Trash className="size-3.5" />
+              </Button>
+            </>
           )}
         </div>
       </div>

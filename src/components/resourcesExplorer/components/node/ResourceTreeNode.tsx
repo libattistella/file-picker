@@ -1,10 +1,11 @@
 "use client";
 
 import { memo, useCallback, useState, useMemo } from "react";
-import { useResources, usePrefetchResources } from "@/hooks";
+import { useResources, usePrefetchResources, useKBStatusMap } from "@/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResourceItem } from "../item";
 import { ResourceTreeNodeProps } from "./types";
+import { useResourcesContext } from "../../context";
 
 export const ResourceTreeNode = memo(
   ({
@@ -14,7 +15,11 @@ export const ResourceTreeNode = memo(
     selection,
     isAncestorSelected = false,
     onRemove,
+    kbStatus,
+    isKbLoading,
   }: ResourceTreeNodeProps) => {
+    const { isPaired, knowledgeBaseId } = useResourcesContext();
+    
     const [isOpen, setIsOpen] = useState<boolean>(false);
 
     const prefetch = usePrefetchResources();
@@ -28,6 +33,13 @@ export const ResourceTreeNode = memo(
       resourceId: resource.resourceId,
       enabled: isFolder && isOpen,
     });
+
+    // Lazy loading KB children only when paired and this folder is open
+    const { map: childKbStatusMap, isLoading: childKbLoading } = useKBStatusMap(
+      knowledgeBaseId,
+      resource.inodePath.path,
+      isPaired && isFolder && isOpen,
+    );
 
     const children = useMemo(
       () => data?.pages.flatMap((p) => p.data) ?? [],
@@ -56,6 +68,8 @@ export const ResourceTreeNode = memo(
           onToggleExpand={handleToggleExpand}
           onRemove={onRemove}
           onMouseEnter={handleMouseEnter}
+          kbStatus={kbStatus}
+          isKbLoading={isKbLoading}
         />
 
         {isFolder && isOpen && (
@@ -95,6 +109,12 @@ export const ResourceTreeNode = memo(
                   selection={selection}
                   isAncestorSelected={disableChildren}
                   onRemove={onRemove}
+                  kbStatus={
+                    isPaired
+                      ? childKbStatusMap.get(child.inodePath.path)
+                      : undefined
+                  }
+                  isKbLoading={isPaired && childKbLoading}
                 />
               ))
             )}

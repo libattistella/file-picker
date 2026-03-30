@@ -6,6 +6,8 @@ export {
   useCreateKnowledgeBase,
   useSyncKnowledgeBase,
   useKBResources,
+  useKBChildren,
+  useKBStatusMap,
   useKBSyncStatus,
   useKnowledgeBases,
 } from "./useKnowledgeBases";

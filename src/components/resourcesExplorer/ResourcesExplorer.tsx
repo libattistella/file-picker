@@ -1,6 +1,6 @@
 "use client";
 
-import { useConnections, useResources } from "@/hooks";
+import { useConnections, useResources, useKBStatusMap } from "@/hooks";
 import { useCallback, useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -37,7 +37,14 @@ export const ResourcesExplorer = () => {
 
   const selection = useResourceSelection();
 
-  const { isPaired, isCreating, createKBAndSync } = useResourcesContext();
+  const { isPaired, isCreating, createKBAndSync, knowledgeBaseId } =
+    useResourcesContext();
+
+  const { map: rootKbStatusMap, isLoading: rootKbLoading } = useKBStatusMap(
+    knowledgeBaseId,
+    "/",
+    isPaired,
+  );
 
   const [modalOpen, setModalOpen] = useState<boolean>(false);
 
@@ -83,7 +90,7 @@ export const ResourcesExplorer = () => {
     <div className="flex flex-col flex-1 h-full overflow-hidden">
       <KnowledgeBaseStatus />
       {allResources.length > 0 && !isPaired && (
-        <div className="flex items-center gap-3 px-2 sm:px-3 py-3 mb-1 border-b">
+        <div className="flex items-center gap-3 px-3 py-3 mb-1 border-b">
           <Checkbox
             checked={selection.selectAll}
             onCheckedChange={selection.toggleSelectAll}
@@ -122,6 +129,8 @@ export const ResourcesExplorer = () => {
                   selection={selection}
                   isAncestorSelected={selection.selectAll}
                   onRemove={handleRemove}
+                  kbStatus={isPaired ? rootKbStatusMap.get(resource.inodePath.path) : undefined}
+                  isKbLoading={isPaired && rootKbLoading}
                 />
               ))}
 
