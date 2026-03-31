@@ -18,12 +18,10 @@ export async function GET() {
       { token },
     );
     const data = keysToCamel(raw) as PaginatedResponse<Connection>;
-    console.log("Fetched connections:", data); // TODO: Remove
     return NextResponse.json(data);
   } catch (err: unknown) {
     const status = (err as { status?: number })?.status ?? 500;
     const message = (err as Error)?.message ?? "Failed to fetch connections";
-    console.error("Error fetching connections:", message); // TODO: Remove
     return NextResponse.json({ error: message }, { status });
   }
 }

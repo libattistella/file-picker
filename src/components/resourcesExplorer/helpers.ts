@@ -10,6 +10,26 @@ export const getDisplayName = (resource: Resource): string => {
   return parts[parts.length - 1] || path;
 };
 
+export const formatFileSize = (bytes: number): string => {
+  if (!bytes || bytes === 0) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+export const formatDate = (dateStr: string): string => {
+  if (!dateStr) return "—";
+  try {
+    return new Date(dateStr).toLocaleDateString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  } catch {
+    return "—";
+  }
+};
+
 /**
  * Returns only the IDs that should be sent to the backend.
  * If a folder is selected, all of its children are excluded since

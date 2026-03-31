@@ -105,9 +105,21 @@ export interface KnowledgeBase {
    */
   connectionSourceIds: string[];
   /**
+   * The total size of the knowledge base in bytes.
+   */
+  totalSize: number;
+  /**
+   * The total number of files in this knowledge base.
+   */
+  totalFiles: number;
+  /**
    * The total number of files currently indexed in this knowledge base.
    */
   totalIndexedFiles: number;
+  /**
+   * The total number of files that encountered errors during indexing in this knowledge base.
+   */
+  totalErrorFiles: number;
   /**
    * The date and time when the knowledge base was created.
    */
