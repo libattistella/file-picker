@@ -13,6 +13,7 @@ export const ResourceTreeNode = memo(
     depth,
     connectionId,
     selection,
+    treeFilter,
     isAncestorSelected = false,
     kbStatus,
     isKbLoading,
@@ -21,7 +22,7 @@ export const ResourceTreeNode = memo(
   }: ResourceTreeNodeProps) => {
     const { isPaired, knowledgeBaseId } = useResourcesContext();
 
-    const [isOpen, setIsOpen] = useState<boolean>(false);
+    const [isUserOpen, setIsUserOpen] = useState<boolean>(false);
 
     const prefetch = usePrefetchResources();
 
@@ -29,40 +30,54 @@ export const ResourceTreeNode = memo(
     const isSelfSelected = selection.isSelected(resource.resourceId);
     const disableChildren = isAncestorSelected || (isFolder && isSelfSelected);
 
+    // Auto-expand folders whose cached descendants match the active filter
+    const shouldAutoExpand =
+      treeFilter.isFilterActive &&
+      isFolder &&
+      treeFilter.hasMatchingDescendant(resource);
+
+    const effectivelyOpen = isUserOpen || shouldAutoExpand;
+
     const { data, isLoading } = useResources({
       connectionId,
       resourceId: resource.resourceId,
-      enabled: isFolder && isOpen,
+      enabled: isFolder && effectivelyOpen,
     });
 
     // Lazy loading KB children only when paired and this folder is open
     const { map: childKbStatusMap, isLoading: childKbLoading } = useKBStatusMap(
       knowledgeBaseId,
       resource.inodePath.path,
-      isPaired && isFolder && isOpen,
+      isPaired && isFolder && effectivelyOpen,
     );
 
-    const children = useMemo(
+    const allChildren = useMemo(
       () => data?.pages.flatMap((p) => p.data) ?? [],
       [data],
     );
 
+    // Apply tree filter to children when a search/status filter is active
+    const visibleChildren = useMemo(() => {
+      if (!treeFilter.isFilterActive) return allChildren;
+      return allChildren.filter(treeFilter.shouldShow);
+    }, [allChildren, treeFilter]);
+
     const handleToggleExpand = useCallback(() => {
-      setIsOpen((prev) => !prev);
+      setIsUserOpen((prev) => !prev);
     }, []);
 
     const handleMouseEnter = useCallback(() => {
-      if (isFolder && !isOpen) {
+      if (isFolder && !effectivelyOpen) {
         prefetch(connectionId, resource.resourceId);
       }
-    }, [isFolder, isOpen, prefetch, connectionId, resource.resourceId]);
+    }, [isFolder, effectivelyOpen, prefetch, connectionId, resource.resourceId]);
 
     return (
       <>
         <ResourceItem
           resource={resource}
           depth={depth}
-          isExpanded={isOpen}
+          isExpanded={effectivelyOpen}
           isSelected={isSelfSelected}
           isDisabled={isAncestorSelected}
           onToggleSelect={selection.toggle}
@@ -74,7 +89,7 @@ export const ResourceTreeNode = memo(
           isRemoving={removingPath === resource.inodePath.path}
         />
 
-        {isFolder && isOpen && (
+        {isFolder && effectivelyOpen && (
           <>
             {isLoading ? (
               <div className="flex flex-col gap-1">
@@ -94,21 +109,24 @@ export const ResourceTreeNode = memo(
                   </div>
                 ))}
               </div>
-            ) : children.length === 0 ? (
+            ) : visibleChildren.length === 0 ? (
               <p
                 className="py-2 text-xs text-muted-foreground"
                 style={{ paddingLeft: `${12 + (depth + 1) * 16 + 48}px` }}
               >
-                This folder is empty
+                {treeFilter.isFilterActive
+                  ? "No matching resources in this folder"
+                  : "This folder is empty"}
               </p>
             ) : (
-              children.map((child) => (
+              visibleChildren.map((child) => (
                 <ResourceTreeNode
                   key={child.resourceId}
                   resource={child}
                   depth={depth + 1}
                   connectionId={connectionId}
                   selection={selection}
+                  treeFilter={treeFilter}
                   isAncestorSelected={disableChildren}
                   onRemove={onRemove}
                   kbStatus={
