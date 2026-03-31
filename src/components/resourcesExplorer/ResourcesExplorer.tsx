@@ -158,9 +158,9 @@ export const ResourcesExplorer = () => {
   }, [isPaired, kbData]);
 
   return (
-    <div className="flex flex-col flex-1 h-full overflow-hidden">
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
       <KnowledgeBaseStatus />
-      <div className="flex flex-col flex-1 overflow-hidden m-3 rounded-md border">
+      <div className="flex flex-col flex-1 min-h-0 overflow-hidden m-3 rounded-md border">
         <TableToolbar
           search={tableControls.search}
           onSearchChange={tableControls.setSearch}
@@ -176,7 +176,7 @@ export const ResourcesExplorer = () => {
           onSelectAll={selection.toggleSelectAll}
           isPaired={isPaired}
         />
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto">
           {isLoading || isPending ? (
             <div className="flex flex-col gap-0.5 p-1">
               {Array.from({ length: 8 }).map((_, i) => (
