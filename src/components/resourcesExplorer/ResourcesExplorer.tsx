@@ -18,7 +18,7 @@ import {
   CreateKBDialog,
 } from "./components";
 import { TableToolbar, TableHeader, TableFooter } from "./components/table";
-import { useResourceSelection, useTableControls } from "./hooks";
+import { useResourceSelection, useTableControls, useTreeFilter } from "./hooks";
 import { ResourcesEmptyState } from "./EmptyState";
 import { useResourcesContext } from "./context";
 import { filterConnectionSourceIds } from "./helpers";
@@ -61,11 +61,21 @@ export const ResourcesExplorer = () => {
     syncStatus,
   );
 
-  const tableControls = useTableControls({
-    resources: allResources,
-    kbStatusMap: rootKbStatusMap,
+  const tableControls = useTableControls();
+  const { sortResources } = tableControls;
+
+  const treeFilter = useTreeFilter({
+    connectionId,
+    search: tableControls.search,
+    statusFilter: tableControls.statusFilter,
     isPaired,
+    knowledgeBaseId,
   });
+
+  const filtered = useMemo(
+    () => sortResources(allResources.filter(treeFilter.shouldShow)),
+    [allResources, treeFilter.shouldShow, sortResources],
+  );
 
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -185,13 +195,14 @@ export const ResourcesExplorer = () => {
           ) : (
             <div className="flex flex-col gap-0.5 p-1">
               {connectionId &&
-                tableControls.filtered.map((resource) => (
+                filtered.map((resource) => (
                   <ResourceTreeNode
                     key={resource.resourceId}
                     resource={resource}
                     depth={0}
                     connectionId={connectionId}
                     selection={selection}
+                    treeFilter={treeFilter}
                     isAncestorSelected={selection.selectAll}
                     onRemove={handleRemove}
                     kbStatus={
@@ -203,7 +214,7 @@ export const ResourcesExplorer = () => {
                     removingPath={removingPath}
                   />
                 ))}
-              {tableControls.filtered.length === 0 && (
+              {filtered.length === 0 && (
                 <ResourcesEmptyState
                   message={
                     tableControls.search || tableControls.statusFilter !== "all"
