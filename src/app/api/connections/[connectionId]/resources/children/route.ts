@@ -31,7 +31,6 @@ export async function GET(req: NextRequest, { params }: Params) {
   try {
     const raw = await apiFetch<unknown>(url, { token });
     const data = keysToCamel(raw) as PaginatedResponse<Resource>;
-    console.log("Fetched resources:", data); // TODO: Remove
     return NextResponse.json(data);
   } catch (err: unknown) {
     const status = (err as { status?: number })?.status ?? 500;

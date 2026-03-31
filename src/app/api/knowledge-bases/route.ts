@@ -18,7 +18,6 @@ export async function GET() {
       { token },
     );
     const data = keysToCamel(raw) as PaginatedResponse<KnowledgeBase>;
-    console.log("Fetched knowledge bases:", data); // TODO: Remove
     return NextResponse.json(data);
   } catch (err: unknown) {
     const status = (err as { status?: number })?.status ?? 500;
@@ -37,8 +36,6 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   const { connectionId, connectionSourceIds, name } = body;
-
-  console.log("Received POST body:", body); // TODO: Remove
 
   if (!connectionId || !connectionSourceIds?.length) {
     return NextResponse.json(
@@ -60,13 +57,11 @@ export async function POST(req: NextRequest) {
       }),
     });
     const kb = keysToCamel(raw) as KnowledgeBase;
-    console.log("Created knowledge base:", kb); // TODO: Remove
     return NextResponse.json(kb, { status: 201 });
   } catch (err: unknown) {
     const status = (err as { status?: number })?.status ?? 500;
     const message =
       (err as Error)?.message ?? "Failed to create knowledge base";
-    console.error("Error creating knowledge base:", err); // TODO: Remove
     return NextResponse.json({ error: message }, { status });
   }
 }

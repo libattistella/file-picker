@@ -4,11 +4,12 @@ import {
   useConnections,
   useResources,
   useKBStatusMap,
+  useKnowledgeBase,
   useRemoveKBResource,
 } from "@/hooks";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Checkbox } from "@/components/ui/checkbox";
 import type { Resource } from "@/types";
 import {
   ResourceTreeNode,
@@ -16,7 +17,8 @@ import {
   KnowledgeBaseStatus,
   CreateKBDialog,
 } from "./components";
-import { useResourceSelection } from "./useResourceSelection";
+import { TableToolbar, TableHeader, TableFooter } from "./components/table";
+import { useResourceSelection, useTableControls } from "./hooks";
 import { ResourcesEmptyState } from "./EmptyState";
 import { useResourcesContext } from "./context";
 import { filterConnectionSourceIds } from "./helpers";
@@ -42,8 +44,10 @@ export const ResourcesExplorer = () => {
 
   const selection = useResourceSelection();
 
-  const { isPaired, isCreating, createKBAndSync, knowledgeBaseId } =
+  const { isPaired, isCreating, createKBAndSync, knowledgeBaseId, syncStatus } =
     useResourcesContext();
+
+  const { data: kbData } = useKnowledgeBase(isPaired ? knowledgeBaseId : null);
 
   const removeKBResource = useRemoveKBResource();
   const removingPath = removeKBResource.isPending
@@ -54,7 +58,24 @@ export const ResourcesExplorer = () => {
     knowledgeBaseId,
     "/",
     isPaired,
+    syncStatus,
   );
+
+  const tableControls = useTableControls({
+    resources: allResources,
+    kbStatusMap: rootKbStatusMap,
+    isPaired,
+  });
+
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!knowledgeBaseId || !isPaired) return;
+    setTimeout(() => {
+      queryClient.refetchQueries({
+        queryKey: ["knowledge-base", knowledgeBaseId],
+      });
+    }, 2_000);
+  }, [rootKbStatusMap, knowledgeBaseId, isPaired, queryClient]);
 
   const [modalOpen, setModalOpen] = useState<boolean>(false);
 
@@ -83,11 +104,17 @@ export const ResourcesExplorer = () => {
         selection.selectAll,
       );
 
+      // Build the list of selected resource objects for optimistic updates
+      const selectedResourceList = selection.selectAll
+        ? allResources
+        : Array.from(selection.selectedResources.values());
+
       try {
         await createKBAndSync({
           name,
           connectionId,
           connectionSourceIds: sourceIds,
+          selectedResources: selectedResourceList,
         });
 
         selection.clear();
@@ -103,63 +130,98 @@ export const ResourcesExplorer = () => {
     setModalOpen(false);
   }, []);
 
+  const footerStats = useMemo(() => {
+    if (isPaired && kbData) {
+      return {
+        totalSize: kbData.totalSize,
+        totalFiles: kbData.totalFiles,
+        totalIndexedFiles: kbData.totalIndexedFiles,
+        totalErrorFiles: kbData.totalErrorFiles,
+      };
+    }
+    return {
+      totalSize: 0,
+      totalFiles: 0,
+      totalIndexedFiles: 0,
+      totalErrorFiles: 0,
+    };
+  }, [isPaired, kbData]);
+
   return (
     <div className="flex flex-col flex-1 h-full overflow-hidden">
       <KnowledgeBaseStatus />
-      {allResources.length > 0 && !isPaired && (
-        <div className="flex items-center gap-3 px-3 py-3 mb-1 border-b">
-          <Checkbox
-            checked={selection.selectAll}
-            onCheckedChange={selection.toggleSelectAll}
-          />
-          <span className="text-sm font-medium text-muted-foreground">
-            Select all
-          </span>
-        </div>
-      )}
-      <div className="flex-1 overflow-y-auto p-4">
-        {isLoading || isPending ? (
-          <div className="flex flex-col gap-1">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-3 px-3 py-2">
-                <Skeleton className="h-4 w-4 rounded-sm shrink-0" />
-                <Skeleton className="h-4 w-4 rounded-sm shrink-0" />
-                <Skeleton className="h-4 w-4 rounded-sm shrink-0" />
-                <Skeleton
-                  className="h-4 rounded-md"
-                  style={{ width: `${55 + ((i * 17) % 35)}%` }}
-                />
-                <Skeleton className="h-5 w-16 rounded-full shrink-0 ml-auto" />
-                <Skeleton className="h-6 w-16 rounded-md shrink-0" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1 h-full">
-            {connectionId &&
-              allResources.map((resource) => (
-                <ResourceTreeNode
-                  key={resource.resourceId}
-                  resource={resource}
-                  depth={0}
-                  connectionId={connectionId}
-                  selection={selection}
-                  isAncestorSelected={selection.selectAll}
-                  onRemove={handleRemove}
-                  kbStatus={
-                    isPaired
-                      ? rootKbStatusMap.get(resource.inodePath.path)
-                      : undefined
-                  }
-                  isKbLoading={isPaired && rootKbLoading}
-                  removingPath={removingPath}
-                />
+      <div className="flex flex-col flex-1 overflow-hidden m-3 rounded-md border">
+        <TableToolbar
+          search={tableControls.search}
+          onSearchChange={tableControls.setSearch}
+          statusFilter={tableControls.statusFilter}
+          onStatusFilterChange={tableControls.setStatusFilter}
+        />
+        <TableHeader
+          sortField={tableControls.sortField}
+          sortDirection={tableControls.sortDirection}
+          onSort={tableControls.toggleSort}
+          showSelectAll={!isPaired && allResources.length > 0}
+          selectAll={selection.selectAll}
+          onSelectAll={selection.toggleSelectAll}
+          isPaired={isPaired}
+        />
+        <div className="flex-1 overflow-y-auto">
+          {isLoading || isPending ? (
+            <div className="flex flex-col gap-0.5 p-1">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3 px-3 py-2">
+                  <Skeleton className="h-4 w-4 rounded-sm shrink-0" />
+                  <Skeleton className="h-4 w-4 rounded-sm shrink-0" />
+                  <Skeleton className="h-4 w-4 rounded-sm shrink-0" />
+                  <Skeleton className="h-4 rounded-md flex-1" />
+                  <Skeleton className="hidden md:block h-4 w-[110px] rounded-md shrink-0" />
+                  <Skeleton className="hidden md:block h-4 w-[110px] rounded-md shrink-0" />
+                  <Skeleton className="h-4 w-[55px] rounded-md shrink-0" />
+                  <Skeleton className="h-5 w-[70px] rounded-full shrink-0" />
+                </div>
               ))}
-
-            {allResources.length === 0 && (
-              <ResourcesEmptyState message="No resources found." />
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-0.5 p-1">
+              {connectionId &&
+                tableControls.filtered.map((resource) => (
+                  <ResourceTreeNode
+                    key={resource.resourceId}
+                    resource={resource}
+                    depth={0}
+                    connectionId={connectionId}
+                    selection={selection}
+                    isAncestorSelected={selection.selectAll}
+                    onRemove={handleRemove}
+                    kbStatus={
+                      isPaired
+                        ? rootKbStatusMap.get(resource.inodePath.path)
+                        : undefined
+                    }
+                    isKbLoading={isPaired && rootKbLoading}
+                    removingPath={removingPath}
+                  />
+                ))}
+              {tableControls.filtered.length === 0 && (
+                <ResourcesEmptyState
+                  message={
+                    tableControls.search || tableControls.statusFilter !== "all"
+                      ? "No resources match your filters."
+                      : "No resources found."
+                  }
+                />
+              )}
+            </div>
+          )}
+        </div>
+        {isPaired && (
+          <TableFooter
+            totalSize={footerStats.totalSize}
+            totalFiles={footerStats.totalFiles}
+            totalIndexedFiles={footerStats.totalIndexedFiles}
+            totalErrorFiles={footerStats.totalErrorFiles}
+          />
         )}
       </div>
       {!isPaired && (

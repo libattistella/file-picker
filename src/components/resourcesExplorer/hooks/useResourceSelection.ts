@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Resource } from "@/types";
-import { SelectionState } from "./types";
+import { SelectionState } from "../types";
 
 export const useResourceSelection = (): SelectionState => {
   const [selectedResources, setSelectedResources] = useState<

@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { clientFetch } from "@/lib/api";
 import type { KnowledgeBase, PaginatedResponse, Resource } from "@/types";
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 
 // Key used in localStorage to persist the current knowledge base ID
 const KB_STORAGE_KEY = "current_kb_id";
@@ -101,12 +106,20 @@ export const useCreateKnowledgeBase = () => {
 };
 
 export const useSyncKnowledgeBase = () => {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (knowledgeBaseId: string) =>
       clientFetch<{ message: string; status: string }>(
         `/api/knowledge-bases/${knowledgeBaseId}/sync`,
         { method: "POST" },
       ),
+    onSuccess: (_, knowledgeBaseId) => {
+      setTimeout(() => {
+        queryClient.refetchQueries({
+          queryKey: ["knowledge-base", knowledgeBaseId],
+        });
+      }, 1_000);
+    },
   });
 };
 
@@ -131,43 +144,75 @@ export const useKBResources = (knowledgeBaseId: string | null) => {
 };
 
 /**
- * Fetches KB children for a single directory path until all
- * resources at this path are indexed.
+ * Fetches KB children for a single directory path.
+ * Polling logic:
+ * - While the KB is still syncing: poll every 5s until all are indexed.
+ * - If the KB is fully indexed but some children still pending:
+ *   poll for up to 1 minute then stop.
+ * - Once all children are indexed (or directories): stop polling.
  */
 export const useKBChildren = (
   knowledgeBaseId: string | null,
   parentPath: string,
   enabled: boolean = true,
+  syncStatus: KBSyncStatus = "idle",
 ) => {
-  return useQuery({
+  // Track when data first arrived so we can cap polling at 1 minute
+  const dataTimestampRef = React.useRef<number | null>(null);
+
+  const query = useQuery({
     queryKey: ["kb-resources", knowledgeBaseId, parentPath],
     queryFn: () =>
       clientFetch<PaginatedResponse<Resource>>(
         `/api/knowledge-bases/${knowledgeBaseId}/resources/children?resource_path=${encodeURIComponent(parentPath)}`,
       ),
     enabled: !!knowledgeBaseId && enabled,
-    refetchInterval: (query) => {
-      const resources = query.state.data?.data;
-      if (!resources || resources.length === 0) return 5_000;
+    refetchInterval: (q) => {
+      const resources = q.state.data?.data;
+      if (!resources || resources.length === 0) {
+        return syncStatus === "syncing" ? 5_000 : false;
+      }
       const allDone = resources.every(
         (r) => r.status === "indexed" || r.inodeType === "directory",
       );
-      return allDone ? false : 5_000;
+      if (allDone) return false;
+      if (syncStatus === "syncing") return 5_000;
+      // KB indexed but children not yet — respect 1-minute cap
+      if (dataTimestampRef.current === null) {
+        dataTimestampRef.current = Date.now();
+      }
+      const elapsed = Date.now() - dataTimestampRef.current;
+      return elapsed < 60_000 ? 5_000 : false;
     },
     staleTime: 5_000,
   });
+
+  // Reset the timestamp when all resources become indexed
+  const allIndexed = query.data?.data?.every(
+    (r) => r.status === "indexed" || r.inodeType === "directory",
+  );
+  useEffect(() => {
+    if (allIndexed) {
+      dataTimestampRef.current = null;
+    }
+  }, [allIndexed]);
+
+  return query;
 };
 
-/**
- * Returns a Map<inodePath, status> for KB children at `parentPath`,
- * plus loading state. Useful for overlaying KB statuses onto the connection tree.
- */
+// Returns a map of resourcePath => KB status for all children under the given parentPath.
 export const useKBStatusMap = (
   knowledgeBaseId: string | null,
   parentPath: string,
   enabled: boolean = true,
+  syncStatus: KBSyncStatus = "idle",
 ): { map: Map<string, string | null>; isLoading: boolean } => {
-  const { data, isLoading } = useKBChildren(knowledgeBaseId, parentPath, enabled);
+  const { data, isLoading } = useKBChildren(
+    knowledgeBaseId,
+    parentPath,
+    enabled,
+    syncStatus,
+  );
   const map = useMemo(() => {
     const m = new Map<string, string | null>();
     if (data?.data) {
@@ -201,6 +246,12 @@ export const useRemoveKBResource = () => {
       queryClient.invalidateQueries({
         queryKey: ["kb-resources", knowledgeBaseId, parentPath],
       });
+      // Debounce the metadata refetch: the backend may not have updated
+      setTimeout(() => {
+        queryClient.refetchQueries({
+          queryKey: ["knowledge-base", knowledgeBaseId],
+        });
+      }, 1_000);
     },
   });
 };
@@ -208,12 +259,17 @@ export const useRemoveKBResource = () => {
 export const useKBSyncStatus = (
   knowledgeBaseId: string | null,
 ): KBSyncStatus => {
-  const { data } = useKBResources(knowledgeBaseId);
+  const { data: resources } = useKBResources(knowledgeBaseId);
+  const { data: kb } = useKnowledgeBase(knowledgeBaseId);
 
   if (!knowledgeBaseId) return "idle";
-  if (!data || data.data.length === 0) return "syncing";
 
-  const allIndexed = data.data.every(
+  if (kb?.totalIndexedFiles === 0 && kb?.lastSyncedAt !== null)
+    return "indexed";
+
+  if (!resources || resources.data.length === 0) return "syncing";
+
+  const allIndexed = resources.data.every(
     (r) => r.status === "indexed" || r.inodeType === "directory",
   );
   return allIndexed ? "indexed" : "syncing";
